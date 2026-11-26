@@ -165,6 +165,9 @@ form textarea{min-height:64px;resize:vertical}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
 .err{color:var(--red);font-weight:700;min-height:1.4em;margin:10px 0 0}
+.leave{background:light-dark(#fff1f2,#3a1a20);border:2px solid var(--red);border-radius:16px;padding:14px 16px;margin-top:14px}
+.leave p{margin:0}.leave .actions{margin-top:12px}
+.restored{background:light-dark(#fdf1d3,#3a3118);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin:-6px 0 8px}
 .hint{font-size:14px;color:var(--muted);background:var(--bg);border-radius:14px;padding:10px 12px;margin:16px 0 0}
 .code{font:400 clamp(28px,8vw,42px)/1.1 "Lilita One";letter-spacing:2px;text-align:center;background:var(--bg);border:2px dashed var(--gold2);border-radius:16px;padding:14px;margin:10px 0;color:var(--red2);overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--pine);color:#fff;padding:12px 22px;border-radius:99px;font-weight:800;transition:transform .3s,visibility .3s;visibility:hidden;z-index:20;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
@@ -294,6 +297,7 @@ footer b{font:400 20px "Lilita One";color:var(--head);display:block;margin-botto
   <form id="f" novalidate>
     <h2 id="fTitle">Mi lista de deseos</h2>
     <p class="sub">Entre más pistas des, más atinado será tu regalo.</p>
+    <p class="restored" id="restored" hidden>💾 Recuperamos lo que estabas escribiendo. Revisa y dale a Guardar.</p>
     <div class="two">
       <div><label for="nombre">Tu nombre</label><input id="nombre" maxlength="50" required placeholder="Ej. Gabriela P."></div>
       <div><label for="area">Área <small>(opcional)</small></label><input id="area" maxlength="50" placeholder="Ej. Medios"></div>
@@ -313,6 +317,10 @@ footer b{font:400 20px "Lilita One";color:var(--head);display:block;margin-botto
     <textarea id="no" rows="2" maxlength="250" placeholder="Ej. Tazas, ya tengo mil 😅"></textarea>
     <p class="hint" id="hint">🔑 Al guardar te daremos un código secreto. Tómale captura: lo necesitas solo si quieres editar tu lista desde otro celular o compu.</p>
     <p class="err" id="err"></p>
+    <div class="leave" id="leave" hidden role="alertdialog" aria-labelledby="leaveT">
+      <p id="leaveT"><strong>¿Seguro quieres salir sin guardar?</strong><br>Se perderán los cambios que hiciste en tu lista.</p>
+      <div class="actions"><button type="button" class="ghost" id="leaveYes">Salir sin guardar</button><button type="button" class="primary" id="leaveNo">Seguir editando</button></div>
+    </div>
     <div class="actions">
       <button type="button" class="ghost" id="cancel">Cancelar</button>
       <button type="submit" class="primary" id="save">Guardar mi lista</button>
@@ -460,22 +468,43 @@ function render(){
   }).join('');
 }
 
+const FIELDS = ['nombre','area','w0','w1','w2','w3','talla','colores','gustos','no'];
+const DRAFT = 'amigoSecreto2026_borrador';
+let snapshot = '';
+const formVals = () => JSON.stringify(FIELDS.map(f => $(f).value));
+const setVals = arr => FIELDS.forEach((f, i) => { $(f).value = arr[i] || ''; });
+const getDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT) || 'null'); } catch (_) { return null; } };
+const putDraft = () => { try { localStorage.setItem(DRAFT, formVals()); } catch (_) {} };
+const dropDraft = () => { try { localStorage.removeItem(DRAFT); } catch (_) {} };
+const formOpen = () => $('veil').classList.contains('open');
+const isDirty = () => formOpen() && formVals() !== snapshot;
+
 function openForm(){
   if (!API_URL) { toast('La página aún no está conectada a la hoja.'); return; }
   const r = rows.find(x => x.id === me()) || {};
-  $('nombre').value = r.nombre || '';
-  $('area').value = r.area || '';
-  [0,1,2,3].forEach(i => $('w' + i).value = (r.deseos || [])[i] || '');
-  $('talla').value = r.talla || '';
-  $('colores').value = r.colores || '';
-  $('gustos').value = r.gustos || '';
-  $('no').value = r.no || '';
+  const d = r.deseos || [];
+  setVals([r.nombre, r.area, d[0], d[1], d[2], d[3], r.talla, r.colores, r.gustos, r.no]);
+  snapshot = formVals();
+  const draft = getDraft();
+  const restored = Array.isArray(draft) && JSON.stringify(draft) !== snapshot && draft.some(Boolean);
+  if (restored) setVals(draft);
+  $('restored').hidden = !restored;
+  $('leave').hidden = true;
   $('err').textContent = '';
   $('hint').hidden = !!auth;
   $('veil').classList.add('open');
   setTimeout(() => $('nombre').focus(), 30);
 }
-function closeAll(){ $('veil').classList.remove('open'); $('codeVeil').classList.remove('open'); }
+function closeForm(){ $('veil').classList.remove('open'); $('leave').hidden = true; }
+function tryCloseForm(){
+  if (isDirty()) { $('leave').hidden = false; $('leave').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('leaveNo').focus(); }
+  else { dropDraft(); closeForm(); }
+}
+function closeAll(){ closeForm(); $('codeVeil').classList.remove('open'); }
+$('f').addEventListener('input', () => { putDraft(); $('leave').hidden = true; });
+$('leaveNo').addEventListener('click', () => { $('leave').hidden = true; });
+$('leaveYes').addEventListener('click', () => { dropDraft(); closeForm(); });
+window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 function showCode(first){
   if (!auth) return;
@@ -495,9 +524,14 @@ function askCode(){
 
 $('openForm').addEventListener('click', openForm);
 $('haveCode').addEventListener('click', askCode);
-$('cancel').addEventListener('click', closeAll);
-for (const v of [$('veil'), $('codeVeil')]) v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-close]')) closeAll(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+$('cancel').addEventListener('click', tryCloseForm);
+$('veil').addEventListener('click', e => { if (e.target === $('veil')) tryCloseForm(); });
+$('codeVeil').addEventListener('click', e => { if (e.target === $('codeVeil') || e.target.closest('[data-close]')) $('codeVeil').classList.remove('open'); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('codeVeil').classList.contains('open')) $('codeVeil').classList.remove('open');
+  else if (formOpen()) tryCloseForm();
+});
 $('q').addEventListener('input', render);
 
 $('codeActions').addEventListener('click', async e => {
@@ -567,6 +601,7 @@ $('f').addEventListener('submit', async e => {
       return;
     }
     saveAuth({ id: j.id, clave: j.clave });
+    dropDraft(); snapshot = formVals();
     closeAll();
     await load();
     if (isNew) showCode(true); else toast('¡Lista actualizada! 🎄');

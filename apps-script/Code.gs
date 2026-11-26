@@ -44,6 +44,21 @@ function safe_(v) {
   return /^[=+\-@]/.test(v) ? "'" + v : v;
 }
 
+// Sheets convierte "2026-11-25" en fecha: aquí se lee de vuelta como texto
+function faltaList_(v) {
+  if (v instanceof Date) {
+    const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    v = Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+  }
+  return String(v == null ? '' : v).replace(/^'/, '').split(',')
+    .map(x => x.trim()).filter(x => DAYS.indexOf(x) >= 0);
+}
+
+// Se guarda con apóstrofe para que Sheets lo deje como texto
+function faltaCell_(list) {
+  return list.length ? "'" + list.join(',') : '';
+}
+
 function readAll_() {
   const sh = sheet_();
   const values = sh.getDataRange().getValues();
@@ -63,7 +78,7 @@ function publicRow_(r) {
     id: str(d[0]), nombre: str(d[2]), area: str(d[3]),
     deseos: [str(d[4]), str(d[5]), str(d[6]), str(d[13])],
     talla: str(d[7]), colores: str(d[8]), gustos: str(d[9]), no: str(d[10]),
-    falta: str(d[11]) ? str(d[11]).split(',').filter(x => DAYS.indexOf(x) >= 0) : []
+    falta: faltaList_(d[11])
   };
 }
 
@@ -93,7 +108,7 @@ function doPost(e) {
       if (!nombre) return json_({ ok: false, error: 'nombre' });
       const id = mine ? mine.id : Utilities.getUuid().slice(0, 8);
       const clave = mine ? mine.clave : Math.random().toString(36).slice(2, 8).toUpperCase();
-      const falta = mine ? String(mine.data[11] || '') : '';
+      const falta = mine ? faltaCell_(faltaList_(mine.data[11])) : '';
       const line = [id, clave, nombre, clean_(d.area, LIMITS.area),
         clean_(deseos[0], LIMITS.deseo), clean_(deseos[1], LIMITS.deseo), clean_(deseos[2], LIMITS.deseo),
         clean_(d.talla, LIMITS.talla), clean_(d.colores, LIMITS.colores),
@@ -109,7 +124,7 @@ function doPost(e) {
       if (!mine) return json_({ ok: false, error: 'clave' });
       const falta = (Array.isArray(body.falta) ? body.falta : [])
         .map(String).filter(x => DAYS.indexOf(x) >= 0);
-      sh.getRange(mine.row, 12, 1, 2).setValues([[falta.join(','), new Date()]]);
+      sh.getRange(mine.row, 12, 1, 2).setValues([[faltaCell_(falta), new Date()]]);
       return json_({ ok: true });
     }
 

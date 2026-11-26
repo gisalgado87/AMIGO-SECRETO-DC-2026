@@ -138,8 +138,10 @@ clip-path:polygon(22% 0,78% 0,100% 11%,100% 100%,0 100%,0 11%);border-radius:0 0
 .days p{margin:0 0 8px;font-size:14px;font-weight:900}
 .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .chip{min-height:44px;padding:2px;border-radius:10px;font-size:12px;line-height:1.1;background:rgba(255,255,255,.7);color:#3b2a17;border:2px solid rgba(0,0,0,.12)}
-.chip.miss{background:var(--red);color:#fff;border-color:#fff}
-.tag.v1 .chip.miss{background:#fff;color:var(--red2);border-color:#ffe39b}
+.chip.miss{background:#fff;color:var(--red2);border:3px solid var(--red);box-shadow:0 0 0 2px #fff;font-weight:900}
+.chip.miss em{display:block;font-style:normal;font-size:11px;line-height:1.1;margin-top:1px}
+.legend{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;font-weight:700}
+.legend .chip{min-height:0;width:auto;padding:3px 8px;display:inline-block;font-size:12px}
 .chip:disabled,.chip.fut{opacity:.4;cursor:default}
 span.chip{display:grid;place-items:center;text-align:center;font-weight:800;position:relative}
 span.chip i{position:absolute;top:-8px;right:-6px;font-style:normal;font-size:13px}
@@ -441,8 +443,8 @@ function render(){
     const miss = missing(r);
     const ring = miss.length ? `<div class="ring">🔔 ${mine ? 'Marcaste que te falta' : 'Psst, aún no recibe'}${miss.length > 1 ? 'n' : ''} ${miss.length} regalito${miss.length > 1 ? 's' : ''}: ${esc(miss.map(fmt).join(', '))}</div>` : '';
     const days = mine
-      ? `<div class="days"><p>📅 Tu calendario: toca el día que NO te llegó regalito</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<button class="chip${on ? ' miss' : ''}" data-day="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${l.w} ${l.n} ${l.m}${on ? ', marcado sin regalo' : ''}">${l.w}<br>${l.n}</button>`; }).join('')}</div><small>Todos ven tu calendario, pero solo tú lo puedes cambiar. Cuando te llegue, vuelve a tocar el día para quitar el aviso.</small></div>`
-      : `<div class="days"><p>📅 Calendario de regalitos</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<span class="chip${on ? ' miss' : ''}${d > t ? ' fut' : ''}" title="${on ? 'No le llegó regalito' : ''}">${l.w}<br>${l.n}${on ? '<i>🔔</i>' : ''}</span>`; }).join('')}</div><small>🔔 en rojo = ese día no le llegó regalito.</small></div>`;
+      ? `<div class="days"><p>📅 Tu calendario: ¿qué día NO te dejaron regalito?</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<button class="chip${on ? ' miss' : ''}" data-day="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${l.w} ${l.n} ${l.m}${on ? ', marcado sin regalo' : ''}">${on ? `🔔 ${l.n}<em>sin regalo</em>` : `${l.w}<br>${l.n}`}</button>`; }).join('')}</div><small>Toca <strong>solo</strong> el día que NO te dejaron regalito y se marca con 🔔. Si después te llega, vuelve a tocarlo para quitarlo. Todos ven tu calendario, pero solo tú lo puedes cambiar.</small></div>`
+      : `<div class="days"><p>📅 Calendario de regalitos</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<span class="chip${on ? ' miss' : ''}${d > t ? ' fut' : ''}" title="${on ? 'No le llegó regalito' : ''}">${on ? `🔔 ${l.n}<em>sin regalo</em>` : `${l.w}<br>${l.n}`}</span>`; }).join('')}</div><div class="legend"><span class="chip miss">🔔 sin regalo</span> = ese día no le dejaron nada</div></div>`;
     const v = 'v' + (((r.nombre.charCodeAt(0) || 0) + i) % 4);
     return `<div class="tag-w" style="--r:${rot}deg"><article class="tag ${v}">
       <span class="ribbon" aria-hidden="true"></span>

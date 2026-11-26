@@ -88,6 +88,11 @@ form textarea{min-height:64px;resize:vertical}
 .rules ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px}
 .rules li{display:flex;gap:10px;align-items:flex-start}
 .rules li b{flex:none;font-size:22px;line-height:1.2}
+.howto{margin-top:18px;border-top:2px dashed var(--line);padding-top:16px}
+.howto h3{font:400 20px/1.2 "Lilita One";margin:0 0 10px;color:var(--pine)}
+:root[data-theme=dark] .howto h3{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .howto h3{color:var(--gold)}}
+.hint{font-size:14px;color:var(--muted);background:var(--bg);border-radius:12px;padding:10px 12px;margin:16px 0 0}
 .final{margin-top:16px;background:var(--red);color:#fff;border-radius:14px;padding:12px 16px;font-weight:800}
 .bells{background:light-dark(#fff1f2,#3a1a20);border:2px solid var(--red);border-radius:22px;padding:18px clamp(18px,3vw,26px);margin-bottom:28px}
 .bells p{margin:0 0 10px;color:var(--muted);font-size:15px}
@@ -138,6 +143,14 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:10px 16px 40p
       <li><b>⏳</b><span>Arrancamos el 24 de noviembre y terminamos el 9 de diciembre.</span></li>
       <li><b>🙌</b><span>Si por alguna razón no puedes venir el día de la entrega, deja tu regalo listo para que tu amigo secreto lo reciba igual.</span></li>
     </ul>
+    <div class="howto">
+      <h3>¿Cómo uso esta página?</h3>
+      <ul>
+        <li><b>🎁</b><span><strong>Escribe tu lista</strong> con lo que te gustaría recibir. Busca el nombre de tu amigo secreto para ver la suya.</span></li>
+        <li><b>🔔</b><span>¿Un día no te llegó regalito? Tócalo en el calendario de tu etiqueta y aparecerás en <strong>Recordatorios</strong>. Cuando te llegue, vuelve a tocarlo para quitar el aviso.</span></li>
+        <li><b>🔑</b><span>Al guardar tu lista te sale un <strong>código secreto</strong>, es como la contraseña de tu etiqueta para que nadie más la cambie. <strong>Tómale captura.</strong> En el mismo celular o compu no lo vuelves a necesitar; solo si entras desde otro dispositivo, usa el botón "Ya tengo mi código".</span></li>
+      </ul>
+    </div>
     <div class="final">🎉 El regalo final se entrega el jueves 10 de diciembre a las 17:00. ¡Nadie se lo puede perder!</div>
   </section>
   <section class="bells" id="bells" hidden aria-labelledby="bTitle">
@@ -150,7 +163,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:10px 16px 40p
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Busca a tu amigo secreto por nombre o área" aria-label="Buscar por nombre">
     </div>
-    <button class="ghost" id="haveCode">🔑 Ya tengo mi código</button>
+    <button class="ghost" id="haveCode" title="¿Ya escribiste tu lista en otro celular o compu? Ingresa aquí tu código secreto para editarla desde este dispositivo.">🔑 Ya tengo mi código</button>
     <button class="primary" id="openForm">🎁 Escribir mi lista</button>
   </div>
   <div id="wall" class="wall"></div>
@@ -187,6 +200,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:10px 16px 40p
     <textarea id="gustos" maxlength="180" placeholder="Ej. Chocolate amargo, plantas, café de especialidad"></textarea>
     <label for="no">Por favor NO me regales…</label>
     <input id="no" maxlength="100" placeholder="Ej. Tazas, ya tengo mil 😅">
+    <p class="hint" id="hint">🔑 Al guardar te daremos un código secreto. Tómale captura: lo necesitas solo si quieres editar tu lista desde otro celular o compu.</p>
     <p class="err" id="err"></p>
     <div class="actions">
       <button type="button" class="ghost" id="cancel">Cancelar</button>
@@ -315,6 +329,7 @@ function openForm(){
   $('gustos').value = r.gustos || '';
   $('no').value = r.no || '';
   $('err').textContent = '';
+  $('hint').hidden = !!auth;
   $('veil').classList.add('open');
   setTimeout(() => $('nombre').focus(), 30);
 }

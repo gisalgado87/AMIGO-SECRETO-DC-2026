@@ -1,6 +1,6 @@
 # Amigo Secreto 2026 🎄
 
-Página para que las 38 personas del amigo secreto dejen su lista de deseos y avisen cuando no les llegó su regalito del día.
+Página para que las 41 personas del amigo secreto dejen su lista de deseos y avisen cuando no les llegó su regalito del día.
 
 Las listas se guardan en una hoja de Google Sheets a través de un Apps Script.
 

@@ -155,8 +155,8 @@ label{display:block;font-weight:800;font-size:15px;margin:14px 0 6px}
 label small{font-weight:600;color:var(--muted)}
 form input,form textarea{width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px Nunito}
 form textarea{min-height:64px;resize:vertical}
-.wish{display:flex;gap:8px;align-items:center;margin-bottom:8px}
-.wish span{flex:none;width:32px;height:32px;border-radius:50%;background:var(--red);color:#fff;font:400 16px/32px "Lilita One";text-align:center}
+.wish{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}.wish textarea{min-height:52px}
+.wish span{flex:none;width:32px;height:32px;margin-top:10px;border-radius:50%;background:var(--red);color:#fff;font:400 16px/32px "Lilita One";text-align:center}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
 .err{color:var(--red);font-weight:700;min-height:1.4em;margin:10px 0 0}
@@ -233,8 +233,8 @@ footer b{font:400 20px "Lilita One";color:var(--head);display:block;margin-botto
 
 <main class="band wrap" style="padding-top:0">
   <section class="trip" aria-labelledby="tTitle">
-    <h2 id="tTitle">Días de regalito</h2>
-    <p>De lunes a jueves, 4 por semana. El día marcado en rojo es hoy.</p>
+    <h2 id="tTitle">Calendario del juego</h2>
+    <p>Es el mismo para todos: los días en que toca dejar regalito (de lunes a jueves). El día en rojo es hoy. Para avisar que no te llegó tu regalito, usa el calendario que aparece dentro de <strong>tu etiqueta</strong>.</p>
     <div class="cal" id="cal"></div>
   </section>
 
@@ -290,21 +290,22 @@ footer b{font:400 20px "Lilita One";color:var(--head);display:block;margin-botto
     <h2 id="fTitle">Mi lista de deseos</h2>
     <p class="sub">Entre más pistas des, más atinado será tu regalo.</p>
     <div class="two">
-      <div><label for="nombre">Tu nombre</label><input id="nombre" maxlength="40" required placeholder="Ej. Gabriela P."></div>
-      <div><label for="area">Área <small>(opcional)</small></label><input id="area" maxlength="40" placeholder="Ej. Medios"></div>
+      <div><label for="nombre">Tu nombre</label><input id="nombre" maxlength="50" required placeholder="Ej. Gabriela P."></div>
+      <div><label for="area">Área <small>(opcional)</small></label><input id="area" maxlength="50" placeholder="Ej. Medios"></div>
     </div>
-    <label>Me gustaría recibir <small>(hasta 3 opciones)</small></label>
-    <div class="wish"><span>1</span><input id="w0" maxlength="90" placeholder="Ej. Un termo bonito para el café"></div>
-    <div class="wish"><span>2</span><input id="w1" maxlength="90" placeholder="Ej. Un libro de misterio"></div>
-    <div class="wish"><span>3</span><input id="w2" maxlength="90" placeholder="Ej. Algo de skincare"></div>
+    <label>Me gustaría recibir <small>(hasta 4 opciones, con todo el detalle que quieras)</small></label>
+    <div class="wish"><span>1</span><textarea id="w0" rows="2" maxlength="250" placeholder="Ej. Un termo bonito para el café, de preferencia que mantenga caliente"></textarea></div>
+    <div class="wish"><span>2</span><textarea id="w1" rows="2" maxlength="250" placeholder="Ej. Un libro de misterio o thriller"></textarea></div>
+    <div class="wish"><span>3</span><textarea id="w2" rows="2" maxlength="250" placeholder="Ej. Algo de skincare (piel mixta)"></textarea></div>
+    <div class="wish"><span>4</span><textarea id="w3" rows="2" maxlength="250" placeholder="Ej. Snacks o chocolates"></textarea></div>
     <div class="two">
-      <div><label for="talla">Talla <small>(ropa / zapatos)</small></label><input id="talla" maxlength="40" placeholder="Ej. M / 37"></div>
-      <div><label for="colores">Colores favoritos</label><input id="colores" maxlength="60" placeholder="Ej. Lila, negro"></div>
+      <div><label for="talla">Talla <small>(ropa / zapatos)</small></label><input id="talla" maxlength="80" placeholder="Ej. M / 37"></div>
+      <div><label for="colores">Colores favoritos</label><input id="colores" maxlength="120" placeholder="Ej. Lila, negro"></div>
     </div>
     <label for="gustos">Cosas que me encantan <small>(hobbies, snacks, marcas)</small></label>
-    <textarea id="gustos" maxlength="180" placeholder="Ej. Chocolate amargo, plantas, café de especialidad"></textarea>
+    <textarea id="gustos" maxlength="500" placeholder="Ej. Chocolate amargo, plantas, café de especialidad"></textarea>
     <label for="no">Por favor NO me regales…</label>
-    <input id="no" maxlength="100" placeholder="Ej. Tazas, ya tengo mil 😅">
+    <textarea id="no" rows="2" maxlength="250" placeholder="Ej. Tazas, ya tengo mil 😅"></textarea>
     <p class="hint" id="hint">🔑 Al guardar te daremos un código secreto. Tómale captura: lo necesitas solo si quieres editar tu lista desde otro celular o compu.</p>
     <p class="err" id="err"></p>
     <div class="actions">
@@ -436,7 +437,7 @@ function render(){
     const rot = ((i * 37) % 7 - 3) * 0.7;
     const miss = missing(r);
     const ring = miss.length ? `<div class="ring">🔔 ${mine ? 'Marcaste que te falta' : 'Psst, aún no recibe'}${miss.length > 1 ? 'n' : ''} ${miss.length} regalito${miss.length > 1 ? 's' : ''}: ${esc(miss.map(fmt).join(', '))}</div>` : '';
-    const days = mine ? `<div class="days"><p>¿Qué día NO te llegó regalito? Toca para avisar</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<button class="chip${on ? ' miss' : ''}" data-day="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${l.w} ${l.n} ${l.m}${on ? ', marcado sin regalo' : ''}">${l.w}<br>${l.n}</button>`; }).join('')}</div><small>Cuando te llegue, vuelve a tocar el día para quitar el aviso.</small></div>` : '';
+    const days = mine ? `<div class="days"><p>📅 Tu calendario (solo tú lo puedes tocar): ¿qué día NO te llegó regalito?</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<button class="chip${on ? ' miss' : ''}" data-day="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${l.w} ${l.n} ${l.m}${on ? ', marcado sin regalo' : ''}">${l.w}<br>${l.n}</button>`; }).join('')}</div><small>Cuando te llegue, vuelve a tocar el día para quitar el aviso.</small></div>` : '';
     const v = 'v' + (((r.nombre.charCodeAt(0) || 0) + i) % 4);
     return `<div class="tag-w" style="--r:${rot}deg"><article class="tag ${v}">
       <span class="ribbon" aria-hidden="true"></span>
@@ -457,7 +458,7 @@ function openForm(){
   const r = rows.find(x => x.id === me()) || {};
   $('nombre').value = r.nombre || '';
   $('area').value = r.area || '';
-  [0,1,2].forEach(i => $('w' + i).value = (r.deseos || [])[i] || '');
+  [0,1,2,3].forEach(i => $('w' + i).value = (r.deseos || [])[i] || '');
   $('talla').value = r.talla || '';
   $('colores').value = r.colores || '';
   $('gustos').value = r.gustos || '';
@@ -541,7 +542,7 @@ $('f').addEventListener('submit', async e => {
   const data = {
     nombre: $('nombre').value.trim(),
     area: $('area').value.trim(),
-    deseos: [0,1,2].map(i => $('w' + i).value.trim()),
+    deseos: [0,1,2,3].map(i => $('w' + i).value.trim()),
     talla: $('talla').value.trim(),
     colores: $('colores').value.trim(),
     gustos: $('gustos').value.trim(),

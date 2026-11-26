@@ -11,10 +11,10 @@
 
 const SHEET_NAME = 'Listas';
 const HEADERS = ['id', 'clave', 'nombre', 'area', 'deseo1', 'deseo2', 'deseo3',
-  'talla', 'colores', 'gustos', 'no', 'falta', 'actualizado'];
+  'talla', 'colores', 'gustos', 'no', 'falta', 'actualizado', 'deseo4'];
 const DAYS = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-30', '2026-12-01',
   '2026-12-02', '2026-12-03', '2026-12-07', '2026-12-08', '2026-12-09'];
-const LIMITS = { nombre: 40, area: 40, deseo: 90, talla: 40, colores: 60, gustos: 180, no: 100 };
+const LIMITS = { nombre: 50, area: 50, deseo: 250, talla: 80, colores: 120, gustos: 500, no: 250 };
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -24,6 +24,8 @@ function sheet_() {
     sh.appendRow(HEADERS);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold');
+  } else if (sh.getLastColumn() < HEADERS.length) {
+    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
   }
   return sh;
 }
@@ -59,7 +61,7 @@ function publicRow_(r) {
   const str = x => String(x == null ? '' : x).replace(/^'/, '');
   return {
     id: str(d[0]), nombre: str(d[2]), area: str(d[3]),
-    deseos: [str(d[4]), str(d[5]), str(d[6])],
+    deseos: [str(d[4]), str(d[5]), str(d[6]), str(d[13])],
     talla: str(d[7]), colores: str(d[8]), gustos: str(d[9]), no: str(d[10]),
     falta: str(d[11]) ? str(d[11]).split(',').filter(x => DAYS.indexOf(x) >= 0) : []
   };
@@ -86,7 +88,7 @@ function doPost(e) {
 
     if (body.action === 'save') {
       const d = body.data || {};
-      const deseos = (Array.isArray(d.deseos) ? d.deseos : []).slice(0, 3);
+      const deseos = (Array.isArray(d.deseos) ? d.deseos : []).slice(0, 4);
       const nombre = clean_(d.nombre, LIMITS.nombre);
       if (!nombre) return json_({ ok: false, error: 'nombre' });
       const id = mine ? mine.id : Utilities.getUuid().slice(0, 8);
@@ -95,8 +97,9 @@ function doPost(e) {
       const line = [id, clave, nombre, clean_(d.area, LIMITS.area),
         clean_(deseos[0], LIMITS.deseo), clean_(deseos[1], LIMITS.deseo), clean_(deseos[2], LIMITS.deseo),
         clean_(d.talla, LIMITS.talla), clean_(d.colores, LIMITS.colores),
-        clean_(d.gustos, LIMITS.gustos), clean_(d.no, LIMITS.no), falta, new Date()]
-        .map((v, i) => (i >= 2 && i <= 10) ? safe_(v) : v);
+        clean_(d.gustos, LIMITS.gustos), clean_(d.no, LIMITS.no), falta, new Date(),
+        clean_(deseos[3], LIMITS.deseo)]
+        .map((v, i) => ((i >= 2 && i <= 10) || i === 13) ? safe_(v) : v);
       if (mine) sh.getRange(mine.row, 1, 1, line.length).setValues([line]);
       else sh.appendRow(line);
       return json_({ ok: true, id: id, clave: clave });

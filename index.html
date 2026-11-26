@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Secreto: Lista de Deseos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Caveat:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festivo, cálido, de oficina con cariño; juguetón pero ordenado
+   IDEA: el tablero de etiquetas de regalo colgadas de una guirnalda navideña
+   PICTURE: guirnalda con luces y etiquetas kraft colgando; cada persona es una etiqueta
+   COLOUR and TYPE: verde pino dominante, rojo arándano de apoyo, dorado de acento; Lilita One + Caveat + Nunito
+   LAYOUT: cabecera con guirnalda, contador, buscador + botón, muro de etiquetas, formulario en panel */
+:root{color-scheme:light dark;
+--pine:light-dark(#0f4a36,#0a2e22);--pine2:light-dark(#135c43,#0f3d2d);
+--bg:light-dark(#f6f1e7,#10201a);--ink:light-dark(#1f2a24,#eef3ee);
+--card:light-dark(#ffffff,#18302a);--muted:light-dark(#5c6a62,#a9bab1);
+--red:#c8243a;--red2:#a51b2f;--gold:#f2c14e;--kraft:light-dark(#e6c99a,#cfae7c);--kraftInk:#3b2a17;
+--line:light-dark(#e3dccd,#2a463c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--pine);color:#fff;position:relative;overflow:hidden;padding-bottom:clamp(40px,6vw,80px)}
+header::after{content:"";position:absolute;inset:auto 0 0;height:28px;background:radial-gradient(circle at 14px -6px,transparent 18px,var(--bg) 19px) 0 0/28px 28px repeat-x}
+.garland{display:block;width:100%;height:150px;margin-top:-6px}
+.bulb{animation:tw 2.6s ease-in-out infinite}
+.bulb:nth-child(3n){animation-delay:.8s}.bulb:nth-child(3n+1){animation-delay:1.6s}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.bulb{animation:none}}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:end;padding:0 max(5vw,16px)}
+h1{font:400 clamp(36px,6vw,58px)/1.05 "Lilita One",sans-serif;margin:0 0 12px;text-wrap:balance;letter-spacing:.5px}
+.lead{font-size:17px;max-width:58ch;margin:0;color:#d7ebe1}
+.count{background:var(--pine2);border-radius:20px;padding:20px 22px;border:2px dashed rgba(242,193,78,.55)}
+.count b{font:400 clamp(44px,7vw,64px)/1 "Lilita One";color:var(--gold)}
+.count span{display:block;color:#d7ebe1}
+.meter{height:12px;background:rgba(255,255,255,.14);border-radius:99px;margin-top:12px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ffdf8a);border-radius:99px;transition:width .6s}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:28px}
+.search{flex:1 1 260px;position:relative}
+.search input{width:100%;padding:14px 16px 14px 44px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:16px Nunito}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.55}
+button{font:800 16px Nunito;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 22px}
+.primary{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}
+.primary:hover{filter:brightness(1.06)}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:30px 22px}
+.tag{position:relative;background:var(--kraft);color:var(--kraftInk);border-radius:6px 6px 16px 16px;padding:34px 20px 20px;
+clip-path:polygon(18% 0,82% 0,100% 12%,100% 100%,0 100%,0 12%);box-shadow:0 10px 18px -12px rgba(0,0,0,.5);transform:rotate(var(--r,0deg));transition:transform .2s}
+.tag:hover{transform:rotate(0) translateY(-3px)}
+.tag::before{content:"";position:absolute;top:12px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px rgba(59,42,23,.25)}
+.tag.mine{outline:3px solid var(--gold);outline-offset:-3px}
+.who{font:400 26px/1.1 "Lilita One";margin:4px 0 2px;color:var(--red2);overflow-wrap:anywhere}
+.area{font-size:14px;font-weight:600;opacity:.75;margin:0 0 10px}
+.tag ol{margin:0 0 10px;padding-left:22px;font:700 21px/1.25 Caveat,cursive}
+.tag ol li{margin:2px 0;overflow-wrap:anywhere}
+.meta{font-size:14px;line-height:1.45;border-top:1.5px dashed rgba(59,42,23,.35);padding-top:8px;display:grid;gap:3px}
+.meta div{overflow-wrap:anywhere}.meta strong{font-weight:800}
+.edit{margin-top:12px;min-height:40px;font-size:14px;background:rgba(59,42,23,.12);color:var(--kraftInk);padding:0 14px}
+.empty,.note{text-align:center;color:var(--muted);padding:40px 16px;border:2px dashed var(--line);border-radius:20px}
+.note.warn{color:var(--red);border-color:var(--red)}
+.sample{font-size:13px;color:var(--muted);margin:-14px 0 20px}
+/* panel */
+.veil{position:fixed;inset:0;background:rgba(6,20,14,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;z-index:10}
+.veil.open{display:flex}
+form{background:var(--card);color:var(--ink);width:min(560px,100%);border-radius:22px;padding:26px clamp(18px,4vw,30px);box-shadow:0 30px 60px -20px rgba(0,0,0,.5);border-top:10px solid var(--red)}
+form h2{font:400 32px/1.1 "Lilita One";margin:0 0 4px;color:var(--pine)}
+:root[data-theme=dark] form h2{color:var(--gold)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) form h2{color:var(--gold)}}
+form p.sub{margin:0 0 18px;color:var(--muted)}
+label{display:block;font-weight:800;font-size:15px;margin:14px 0 6px}
+label small{font-weight:600;color:var(--muted)}
+form input,form textarea{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:16px Nunito}
+form textarea{min-height:64px;resize:vertical}
+.wish{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.wish span{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font:800 14px/30px Nunito;text-align:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:10px 0 0}
+.code{font:400 clamp(30px,8vw,44px)/1.1 "Lilita One";letter-spacing:2px;text-align:center;background:var(--bg);border:2px dashed var(--gold);border-radius:14px;padding:14px;margin:10px 0;color:var(--red2);overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--pine);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;transition:transform .3s;z-index:20}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.rules{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px clamp(18px,3vw,30px);margin-bottom:28px}
+.rules h2,.bells h2{font:400 26px/1.1 "Lilita One";margin:0 0 12px;color:var(--red2)}
+.rules ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 26px}
+.rules li{display:flex;gap:10px;align-items:flex-start}
+.rules li b{flex:none;font-size:22px;line-height:1.2}
+.final{margin-top:16px;background:var(--red);color:#fff;border-radius:14px;padding:12px 16px;font-weight:800}
+.bells{background:light-dark(#fff1f2,#3a1a20);border:2px solid var(--red);border-radius:22px;padding:18px clamp(18px,3vw,26px);margin-bottom:28px}
+.bells p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:var(--red);color:#fff;min-height:40px;padding:0 14px;font-size:15px}
+.ring{margin:0 0 10px;background:var(--red);color:#fff;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:800;line-height:1.35}
+.days{margin-top:12px;border-top:1.5px dashed rgba(59,42,23,.35);padding-top:10px}
+.days p{margin:0 0 8px;font-size:14px;font-weight:800}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chip{min-height:44px;padding:2px;border-radius:10px;font-size:12px;line-height:1.1;background:rgba(255,255,255,.55);color:var(--kraftInk);border:2px solid rgba(59,42,23,.2)}
+.chip.miss{background:var(--red);color:#fff;border-color:var(--red2)}
+.chip:disabled{opacity:.4;cursor:default}
+.days small{display:block;margin-top:6px;font-size:13px;opacity:.8}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:10px 16px 40px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.garland{height:110px}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.bar button{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="garland" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <radialGradient id="g1"><stop offset="0" stop-color="#fff6c9"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#f2c14e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="g2"><stop offset="0" stop-color="#ffd1d7"/><stop offset=".5" stop-color="#e8455b"/><stop offset="1" stop-color="#e8455b" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path d="M-20 18 Q 150 120 300 40 T 600 40 T 900 40 T 1220 30" fill="none" stroke="#0a2e22" stroke-width="16" stroke-linecap="round"/>
+    <path d="M-20 18 Q 150 120 300 40 T 600 40 T 900 40 T 1220 30" fill="none" stroke="#2f7a55" stroke-width="6" stroke-dasharray="2 9" stroke-linecap="round"/>
+    <g id="bulbs"></g>
+  </svg>
+  <div class="hero wrap">
+    <div>
+      <h1>Amigo Secreto 2026</h1>
+      <p class="lead">Escribe aquí lo que te gustaría recibir y dale una ayudita a quien te sacó. Busca el nombre de tu amigo secreto para ver su lista. ¡Shhh, nadie sabe quién eres tú!</p>
+    </div>
+    <div class="count" aria-live="polite">
+      <b id="nDone">0</b> <span id="nText">de 38 personas ya dejaron su lista</span>
+      <div class="meter"><i id="meter"></i></div>
+    </div>
+  </div>
+</header>
+
+<main class="band wrap">
+  <section class="rules" aria-labelledby="rTitle">
+    <h2 id="rTitle">Así jugamos</h2>
+    <ul>
+      <li><b>📅</b><span>De lunes a jueves deja un regalito para tu amigo secreto (4 por semana). ¿No vienes algún día? No hay excusa 😉 Déjalo listo con anticipación.</span></li>
+      <li><b>🏷️</b><span>Pon en cada regalo el nombre de tu amigo secreto.</span></li>
+      <li><b>⏳</b><span>Arrancamos el 24 de noviembre y terminamos el 9 de diciembre.</span></li>
+      <li><b>🙌</b><span>Si por alguna razón no puedes venir el día de la entrega, deja tu regalo listo para que tu amigo secreto lo reciba igual.</span></li>
+    </ul>
+    <div class="final">🎉 El regalo final se entrega el jueves 10 de diciembre a las 17:00. ¡Nadie se lo puede perder!</div>
+  </section>
+  <section class="bells" id="bells" hidden aria-labelledby="bTitle">
+    <h2 id="bTitle">🔔 Recordatorios</h2>
+    <p>Estas personas marcaron que les falta algún regalito. Si eres su amigo secreto, ¡ponte al día! Recuerda que son acumulables 😉</p>
+    <div class="pills" id="pills"></div>
+  </section>
+  <div class="bar">
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Busca a tu amigo secreto por nombre o área" aria-label="Buscar por nombre">
+    </div>
+    <button class="ghost" id="haveCode">🔑 Ya tengo mi código</button>
+    <button class="primary" id="openForm">🎁 Escribir mi lista</button>
+  </div>
+  <div id="wall" class="wall"></div>
+  <div id="status"></div>
+</main>
+<footer>Cada quien solo puede editar su propia etiqueta con su código. Hecho con cariño para la oficina 🎄</footer>
+
+<div class="veil" id="codeVeil" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <form id="cf" novalidate>
+    <h2 id="cTitle">Tu código secreto</h2>
+    <div id="codeBody"></div>
+    <p class="err" id="cErr"></p>
+    <div class="actions" id="codeActions"></div>
+  </form>
+</div>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <form id="f" novalidate>
+    <h2 id="fTitle">Mi lista de deseos</h2>
+    <p class="sub">Entre más pistas des, más atinado será tu regalo.</p>
+    <div class="two">
+      <div><label for="nombre">Tu nombre</label><input id="nombre" maxlength="40" required placeholder="Ej. Gabriela P."></div>
+      <div><label for="area">Área <small>(opcional)</small></label><input id="area" maxlength="40" placeholder="Ej. Medios"></div>
+    </div>
+    <label>Me gustaría recibir <small>(hasta 3 opciones)</small></label>
+    <div class="wish"><span>1</span><input id="w0" maxlength="90" placeholder="Ej. Un termo bonito para el café"></div>
+    <div class="wish"><span>2</span><input id="w1" maxlength="90" placeholder="Ej. Un libro de misterio"></div>
+    <div class="wish"><span>3</span><input id="w2" maxlength="90" placeholder="Ej. Algo de skincare"></div>
+    <div class="two">
+      <div><label for="talla">Talla <small>(ropa / zapatos)</small></label><input id="talla" maxlength="40" placeholder="Ej. M / 37"></div>
+      <div><label for="colores">Colores favoritos</label><input id="colores" maxlength="60" placeholder="Ej. Lila, negro"></div>
+    </div>
+    <label for="gustos">Cosas que me encantan <small>(hobbies, snacks, marcas)</small></label>
+    <textarea id="gustos" maxlength="180" placeholder="Ej. Chocolate amargo, plantas, café de especialidad"></textarea>
+    <label for="no">Por favor NO me regales…</label>
+    <input id="no" maxlength="100" placeholder="Ej. Tazas, ya tengo mil 😅">
+    <p class="err" id="err"></p>
+    <div class="actions">
+      <button type="button" class="ghost" id="cancel">Cancelar</button>
+      <button type="submit" class="primary" id="save">Guardar mi lista</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// Pega aquí la URL de tu Apps Script (termina en /exec)
+const API_URL = '';
+
+const TOTAL = 38;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS = ['2026-11-24','2026-11-25','2026-11-26','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-07','2026-12-08','2026-12-09'];
+const WD = ['dom','lun','mar','mié','jue','vie','sáb'];
+const MO = {'11':'nov','12':'dic'};
+const lbl = d => { const [y,m,dd] = d.split('-'); const w = new Date(+y, +m - 1, +dd).getDay(); return { w: WD[w], n: +dd, m: MO[m] }; };
+const today = () => { try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' }); } catch (_) { return new Date().toISOString().slice(0, 10); } };
+const missing = r => (Array.isArray(r.falta) ? r.falta : []).filter(d => DAYS.includes(d)).sort();
+const fmt = d => { const l = lbl(d); return `${l.w} ${l.n} ${l.m}`; };
+
+const KEY = 'amigoSecreto2026';
+let auth = null;
+try { auth = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { auth = null; }
+const saveAuth = a => { auth = a; try { a ? localStorage.setItem(KEY, JSON.stringify(a)) : localStorage.removeItem(KEY); } catch (_) {} };
+const me = () => auth && auth.id;
+
+let rows = [], ready = false;
+
+// luces de la guirnalda
+{
+  const cols = ['url(#g1)','url(#g2)'];
+  let h = '';
+  for (let i = 0; i < 24; i++) {
+    const x = 20 + i * 50, t = x / 1200;
+    const y = i < 6 ? 18 + Math.sin(t * Math.PI * 4) * 40 + 30 : 40 + Math.sin((x - 300) / 300 * Math.PI) * -12;
+    h += `<g class="bulb"><circle cx="${x}" cy="${y + 14}" r="16" fill="${cols[i % 2]}"/><circle cx="${x}" cy="${y + 14}" r="5" fill="${i % 2 ? '#ff7a8c' : '#ffe28a'}"/><rect x="${x - 3}" y="${y + 3}" width="6" height="6" rx="1" fill="#0a2e22"/></g>`;
+  }
+  $('bulbs').innerHTML = h;
+}
+
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('show'), 2800); }
+function setStatus(msg, warn){ $('status').innerHTML = msg ? `<div class="note${warn ? ' warn' : ''}">${esc(msg)}</div>` : ''; }
+
+async function api(body){
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  return res.json();
+}
+
+async function load(){
+  if (!API_URL) { ready = true; render(); setStatus('Falta conectar la hoja de Google. Pega la URL del Apps Script en API_URL.', true); return; }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(API_URL + '?t=' + Date.now(), { signal: ctrl.signal });
+    const j = await res.json();
+    if (!j.ok) throw new Error('bad');
+    rows = j.rows || [];
+    ready = true; render();
+  } catch (_) {
+    if (!ready) { ready = true; render(); }
+    if (!rows.length) setStatus('No pudimos cargar las listas. Revisa tu conexión y recarga la página.', true);
+  } finally { clearTimeout(timer); }
+}
+
+function render(){
+  const q = $('q').value.trim().toLowerCase();
+  const list = rows
+    .filter(r => r.nombre)
+    .filter(r => !q || (r.nombre + ' ' + (r.area || '')).toLowerCase().includes(q))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const n = rows.filter(r => r.nombre).length;
+  $('nDone').textContent = n;
+  $('nText').textContent = `de ${TOTAL} personas ya dejaron su lista`;
+  $('meter').style.width = Math.min(100, n / TOTAL * 100) + '%';
+  $('openForm').textContent = rows.some(r => r.id === me()) ? '✏️ Editar mi lista' : '🎁 Escribir mi lista';
+  $('haveCode').hidden = !!me();
+  if (!ready) return;
+  const ringing = rows.filter(r => r.nombre && missing(r).length).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  $('bells').hidden = !ringing.length;
+  $('pills').innerHTML = ringing.map(r => `<button class="pill" data-find="${esc(r.nombre)}">${esc(r.nombre)} · le falta${missing(r).length > 1 ? 'n' : ''} ${missing(r).length}</button>`).join('');
+  if (!list.length) {
+    $('wall').innerHTML = '';
+    if (API_URL) setStatus(q ? 'No encontramos a nadie con ese nombre todavía. Quizá aún no escribe su lista.' : '¡Todavía no hay listas! Sé la primera persona en colgar su etiqueta 🎁');
+    return;
+  }
+  setStatus('');
+  const t = today();
+  $('wall').innerHTML = list.map((r, i) => {
+    const wishes = (r.deseos || []).filter(Boolean);
+    const meta = [
+      r.talla && `<div><strong>Talla:</strong> ${esc(r.talla)}</div>`,
+      r.colores && `<div><strong>Colores:</strong> ${esc(r.colores)}</div>`,
+      r.gustos && `<div><strong>Me encanta:</strong> ${esc(r.gustos)}</div>`,
+      r.no && `<div><strong>Mejor no:</strong> ${esc(r.no)}</div>`
+    ].filter(Boolean).join('');
+    const mine = me() && r.id === me();
+    const rot = ((i * 37) % 7 - 3) * 0.7;
+    const miss = missing(r);
+    const ring = miss.length ? `<div class="ring">🔔 ${mine ? 'Marcaste que te falta' : 'Psst, aún no recibe'}${miss.length > 1 ? 'n' : ''} ${miss.length} regalito${miss.length > 1 ? 's' : ''}: ${esc(miss.map(fmt).join(', '))}</div>` : '';
+    const days = mine ? `<div class="days"><p>¿Qué día NO te llegó regalito? Toca para avisar</p><div class="chips">${DAYS.map(d => { const l = lbl(d); const on = miss.includes(d); return `<button class="chip${on ? ' miss' : ''}" data-day="${d}" ${d > t ? 'disabled' : ''} aria-pressed="${on}" aria-label="${l.w} ${l.n} ${l.m}${on ? ', marcado sin regalo' : ''}">${l.w}<br>${l.n}</button>`; }).join('')}</div><small>Cuando te llegue, vuelve a tocar el día para quitar el aviso.</small></div>` : '';
+    return `<article class="tag${mine ? ' mine' : ''}" style="--r:${rot}deg">
+      <h3 class="who">${esc(r.nombre)}</h3>
+      ${r.area ? `<p class="area">${esc(r.area)}</p>` : '<p class="area">&nbsp;</p>'}
+      ${ring}
+      ${wishes.length ? `<ol>${wishes.map(w => `<li>${esc(w)}</li>`).join('')}</ol>` : ''}
+      ${meta ? `<div class="meta">${meta}</div>` : ''}
+      ${days}
+      ${mine ? '<button class="edit" data-edit>✏️ Editar mi lista</button> <button class="edit" data-show>🔑 Ver mi código</button>' : ''}
+    </article>`;
+  }).join('');
+}
+
+function openForm(){
+  if (!API_URL) { toast('La página aún no está conectada a la hoja.'); return; }
+  const r = rows.find(x => x.id === me()) || {};
+  $('nombre').value = r.nombre || '';
+  $('area').value = r.area || '';
+  [0,1,2].forEach(i => $('w' + i).value = (r.deseos || [])[i] || '');
+  $('talla').value = r.talla || '';
+  $('colores').value = r.colores || '';
+  $('gustos').value = r.gustos || '';
+  $('no').value = r.no || '';
+  $('err').textContent = '';
+  $('veil').classList.add('open');
+  setTimeout(() => $('nombre').focus(), 30);
+}
+function closeAll(){ $('veil').classList.remove('open'); $('codeVeil').classList.remove('open'); }
+
+function showCode(first){
+  if (!auth) return;
+  $('cErr').textContent = '';
+  $('codeBody').innerHTML = `<p class="sub">${first ? '¡Tu etiqueta ya está colgada! ' : ''}Guarda este código. Lo necesitas para editar tu lista o marcar regalitos desde otro celular o computadora.</p><div class="code">${esc(auth.id + '-' + auth.clave)}</div><p class="sub">Tómale captura 📸 y no se lo muestres a nadie.</p>`;
+  $('codeActions').innerHTML = '<button type="button" class="ghost" id="copyCode">Copiar</button><button type="button" class="primary" data-close>Listo</button>';
+  $('codeVeil').classList.add('open');
+}
+
+function askCode(){
+  $('cErr').textContent = '';
+  $('codeBody').innerHTML = '<p class="sub">Si ya escribiste tu lista en otro dispositivo, ingresa tu código para poder editarla aquí.</p><label for="codeIn">Código</label><input id="codeIn" maxlength="20" autocomplete="off" placeholder="Ej. a1b2c3d4-X7K9Q2">';
+  $('codeActions').innerHTML = '<button type="button" class="ghost" data-close>Cancelar</button><button type="submit" class="primary">Entrar</button>';
+  $('codeVeil').classList.add('open');
+  setTimeout(() => $('codeIn').focus(), 30);
+}
+
+$('openForm').addEventListener('click', openForm);
+$('haveCode').addEventListener('click', askCode);
+$('cancel').addEventListener('click', closeAll);
+for (const v of [$('veil'), $('codeVeil')]) v.addEventListener('click', e => { if (e.target === v || e.target.closest('[data-close]')) closeAll(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+$('q').addEventListener('input', render);
+
+$('codeActions').addEventListener('click', async e => {
+  if (e.target.id !== 'copyCode') return;
+  try { await navigator.clipboard.writeText(auth.id + '-' + auth.clave); toast('Código copiado'); } catch (_) { toast('Cópialo a mano o tómale captura'); }
+});
+
+$('cf').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = $('codeIn'); if (!inp) return;
+  const v = inp.value.trim(); const k = v.lastIndexOf('-');
+  if (k < 1) { $('cErr').textContent = 'El código tiene un guion en el medio, revísalo.'; return; }
+  const a = { id: v.slice(0, k), clave: v.slice(k + 1).toUpperCase() };
+  try {
+    const j = await api({ action: 'check', id: a.id, clave: a.clave });
+    if (!j.ok) { $('cErr').textContent = 'Ese código no coincide. Revisa tu captura.'; return; }
+    saveAuth(a); closeAll(); render(); toast('¡Hola de nuevo! Ya puedes editar tu lista 🎄');
+  } catch (_) { $('cErr').textContent = 'No pudimos verificar, intenta otra vez.'; }
+});
+
+let toggling = false;
+$('wall').addEventListener('click', async e => {
+  if (e.target.closest('[data-edit]')) { openForm(); return; }
+  if (e.target.closest('[data-show]')) { showCode(false); return; }
+  const c = e.target.closest('[data-day]');
+  if (!c || c.disabled || toggling || !auth) return;
+  const r = rows.find(x => x.id === me()); if (!r) return;
+  const d = c.dataset.day, cur = missing(r);
+  const falta = cur.includes(d) ? cur.filter(x => x !== d) : cur.concat(d).sort();
+  toggling = true; r.falta = falta; render();
+  try {
+    const j = await api({ action: 'falta', id: auth.id, clave: auth.clave, falta });
+    if (!j.ok) throw new Error();
+    toast(falta.length > cur.length ? '🔔 Aviso publicado para tu amigo secreto' : '¡Qué bien que te llegó! 🎁');
+  } catch (_) { r.falta = cur; render(); toast('No se pudo guardar, intenta otra vez.'); }
+  finally { toggling = false; }
+});
+
+$('pills').addEventListener('click', e => {
+  const p = e.target.closest('[data-find]'); if (!p) return;
+  $('q').value = p.dataset.find; render();
+  $('wall').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+let saving = false;
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (saving) return;
+  const data = {
+    nombre: $('nombre').value.trim(),
+    area: $('area').value.trim(),
+    deseos: [0,1,2].map(i => $('w' + i).value.trim()),
+    talla: $('talla').value.trim(),
+    colores: $('colores').value.trim(),
+    gustos: $('gustos').value.trim(),
+    no: $('no').value.trim()
+  };
+  if (!data.nombre) { $('err').textContent = 'Pon tu nombre para que tu amigo secreto te encuentre.'; return; }
+  if (!data.deseos.some(Boolean)) { $('err').textContent = 'Escribe al menos un deseo 🎁'; return; }
+  saving = true; $('save').textContent = 'Guardando…';
+  const isNew = !auth;
+  try {
+    const j = await api(Object.assign({ action: 'save', data }, auth ? { id: auth.id, clave: auth.clave } : {}));
+    if (!j.ok) {
+      if (j.error === 'clave') { saveAuth(null); $('err').textContent = 'Tu código ya no es válido en este dispositivo. Usa "Ya tengo mi código".'; }
+      else $('err').textContent = 'No se pudo guardar, intenta otra vez.';
+      return;
+    }
+    saveAuth({ id: j.id, clave: j.clave });
+    closeAll();
+    await load();
+    if (isNew) showCode(true); else toast('¡Lista actualizada! 🎄');
+  } catch (_) {
+    $('err').textContent = 'No se pudo guardar. Revisa tu conexión e intenta otra vez.';
+  } finally { saving = false; $('save').textContent = 'Guardar mi lista'; }
+});
+
+load();
+setInterval(() => { if (!document.hidden && !saving && !toggling) load(); }, 30000);
+}
+</script>
+</body>
+</html>

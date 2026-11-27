@@ -170,6 +170,11 @@ form textarea{min-height:64px;resize:vertical}
 .leave{background:light-dark(#fff1f2,#3a1a20);border:2px solid var(--red);border-radius:16px;padding:14px 16px;margin-top:14px}
 .leave p{margin:0}.leave .actions{margin-top:12px}
 .restored{background:light-dark(#fdf1d3,#3a3118);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;margin:-6px 0 8px}
+.tiny{font-size:13px;color:var(--muted);margin:6px 0 0}
+#pin{max-width:180px;letter-spacing:6px;font-size:20px}
+.mini{margin-top:12px;min-height:40px;font-size:14px;background:rgba(0,0,0,.1);color:inherit;padding:0 14px}
+.tag.v1 .mini,.tag.v2 .mini{background:rgba(255,255,255,.18)}
+.pinask{margin:10px 0 0;background:rgba(255,255,255,.85);color:#3b2a17;border-radius:12px;padding:9px 11px;font-size:14px;font-weight:700}
 .hint{font-size:14px;color:var(--muted);background:var(--bg);border-radius:14px;padding:10px 12px;margin:16px 0 0}
 .code{font:800 clamp(24px,7vw,36px)/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:1px;text-align:center;background:var(--bg);border:2px dashed var(--gold2);border-radius:16px;padding:14px;margin:10px 0;color:var(--red2);overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--pine);color:#fff;padding:12px 22px;border-radius:99px;font-weight:800;transition:transform .3s,visibility .3s;visibility:hidden;z-index:20;box-shadow:0 10px 30px -10px rgba(0,0,0,.5)}
@@ -262,7 +267,7 @@ footer b{font:400 20px "DM Serif Display",Georgia,serif;color:var(--head);displa
     <ul class="steps">
       <li><b>🎁</b><span><strong>Escribe tu lista</strong> con lo que te gustaría recibir. Busca el nombre de tu amigo secreto para ver la suya.</span></li>
       <li><b>🔔</b><span>¿Un día no te llegó regalito? Tócalo en el calendario de tu etiqueta y aparecerás en <strong>Recordatorios</strong>. Cuando te llegue, vuelve a tocarlo para quitar el aviso.</span></li>
-      <li><b>🔑</b><span>Al guardar tu lista te sale un <strong>código secreto</strong>, es como la contraseña de tu etiqueta para que nadie más la cambie. <strong>Tómale captura.</strong> En el mismo celular o compu no lo vuelves a necesitar; solo si entras desde otro dispositivo, usa el botón "Ya tengo mi código".</span></li>
+      <li><b>🔐</b><span>Al guardar tu lista creas un <strong>PIN de 4 números</strong>. Para editar desde otro celular o compu, busca tu etiqueta, toca <strong>"Es mi etiqueta"</strong> y pon tu PIN. ¿Ya llenaste tu lista antes? Edítala y crea tu PIN.</span></li>
     </ul>
   </section>
 
@@ -317,6 +322,11 @@ footer b{font:400 20px "DM Serif Display",Georgia,serif;color:var(--head);displa
     <textarea id="gustos" maxlength="500" placeholder="Ej. Chocolate amargo, plantas, café de especialidad"></textarea>
     <label for="no">Por favor NO me regales…</label>
     <textarea id="no" rows="2" maxlength="250" placeholder="Ej. Tazas, ya tengo mil 😅"></textarea>
+    <div id="pinBox" hidden>
+      <label for="pin"><span id="pinLbl">Crea tu PIN de 4 números</span> <small id="pinSub">(para editar desde cualquier celular o compu)</small></label>
+      <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Ej. 2580">
+      <p class="tiny">Inventa 4 números que recuerdes. No uses la clave de tu banco 😉</p>
+    </div>
     <p class="hint" id="hint">🔑 Al guardar te daremos un código secreto. Tómale captura: lo necesitas solo si quieres editar tu lista desde otro celular o compu.</p>
     <p class="err" id="err"></p>
     <div class="leave" id="leave" hidden role="alertdialog" aria-labelledby="leaveT">
@@ -353,7 +363,7 @@ try { auth = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { auth
 const saveAuth = a => { auth = a; try { a ? localStorage.setItem(KEY, JSON.stringify(a)) : localStorage.removeItem(KEY); } catch (_) {} };
 const me = () => auth && auth.id;
 
-let rows = [], ready = false;
+let rows = [], ready = false, pinOn = false, loginMode = null;
 
 // luces de la guirnalda, siguiendo el cable
 {
@@ -410,6 +420,7 @@ async function load(){
     const j = await res.json();
     if (!j.ok) throw new Error('bad');
     rows = j.rows || [];
+    pinOn = (j.v || 0) >= 2;
     ready = true; render();
   } catch (_) {
     if (!ready) { ready = true; render(); }
@@ -465,7 +476,9 @@ function render(){
       ${wishes.length ? `<ol>${wishes.map(w => `<li>${esc(w)}</li>`).join('')}</ol>` : ''}
       ${meta ? `<div class="meta">${meta}</div>` : ''}
       ${days}
-      ${mine ? '<button class="edit" data-edit>✏️ Editar mi lista</button> <button class="edit" data-show>🔑 Ver mi código</button>' : ''}
+      ${mine && pinOn && !r.tienePin ? '<div class="pinask">🔐 Crea tu PIN para poder editar también desde tu celular o desde otra compu.</div><button class="edit" data-edit>🔐 Crear mi PIN</button>' : ''}
+      ${mine ? `<button class="edit" data-edit>✏️ Editar mi lista</button> <button class="edit" data-show>🔑 Ver mi código</button> <button class="edit" data-logout>🚪 Salir</button>` : ''}
+      ${!mine && pinOn ? `<button class="mini" data-login="${esc(r.id)}" data-name="${esc(r.nombre)}">🔐 Es mi etiqueta</button>` : ''}
     </article></div>`;
   }).join('');
 }
@@ -493,7 +506,11 @@ function openForm(){
   $('restored').hidden = !restored;
   $('leave').hidden = true;
   $('err').textContent = '';
-  $('hint').hidden = !!auth;
+  $('hint').hidden = !!auth || pinOn;
+  $('pinBox').hidden = !pinOn;
+  $('pin').value = '';
+  $('pinLbl').textContent = r.tienePin ? 'Cambiar mi PIN' : 'Crea tu PIN de 4 números';
+  $('pinSub').textContent = r.tienePin ? '(opcional, déjalo vacío para mantener el que tienes)' : '(para editar desde cualquier celular o compu)';
   $('veil').classList.add('open');
   setTimeout(() => $('nombre').focus(), 30);
 }
@@ -510,13 +527,34 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 
 function showCode(first){
   if (!auth) return;
+  $('cTitle').textContent = 'Tu código secreto';
   $('cErr').textContent = '';
   $('codeBody').innerHTML = `<p class="sub">${first ? '¡Tu etiqueta ya está colgada! ' : ''}Guarda este código. Lo necesitas para editar tu lista o marcar regalitos desde otro celular o computadora.</p><div class="code">${esc(auth.id + '-' + auth.clave)}</div><p class="sub">Tómale captura 📸 y no se lo muestres a nadie.</p>`;
   $('codeActions').innerHTML = '<button type="button" class="ghost" id="copyCode">Copiar</button><button type="button" class="primary" data-close>Listo</button>';
   $('codeVeil').classList.add('open');
 }
 
+function askPin(id, name){
+  loginMode = { type: 'pin', id };
+  $('cErr').textContent = '';
+  $('cTitle').textContent = 'Entrar a mi etiqueta';
+  $('codeBody').innerHTML = `<p class="sub">Hola <strong>${esc(name)}</strong> 👋 Escribe tu PIN de 4 números para editar tu lista desde este dispositivo.</p><label for="pinIn">PIN</label><input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="max-width:180px;letter-spacing:6px;font-size:20px">`;
+  $('codeActions').innerHTML = '<button type="button" class="ghost" data-close>Cancelar</button><button type="submit" class="primary">Entrar</button>';
+  $('codeVeil').classList.add('open');
+  setTimeout(() => $('pinIn').focus(), 30);
+}
+
+function pinDone(pin){
+  $('cErr').textContent = '';
+  $('cTitle').textContent = '¡Tu etiqueta ya está colgada! 🎄';
+  $('codeBody').innerHTML = `<p class="sub">Tu PIN es:</p><div class="code">${esc(pin)}</div><p class="sub">Para editar desde otro celular o compu, busca tu etiqueta, toca <strong>"🔐 Es mi etiqueta"</strong> y escribe este PIN.</p>`;
+  $('codeActions').innerHTML = '<button type="button" class="primary" data-close>¡Listo!</button>';
+  $('codeVeil').classList.add('open');
+}
+
 function askCode(){
+  loginMode = { type: 'code' };
+  $('cTitle').textContent = 'Tu código secreto';
   $('cErr').textContent = '';
   $('codeBody').innerHTML = '<p class="sub">Si ya escribiste tu lista en otro dispositivo, ingresa tu código para poder editarla aquí.</p><label for="codeIn">Código</label><input id="codeIn" maxlength="20" autocomplete="off" placeholder="Ej. a1b2c3d4-X7K9Q2">';
   $('codeActions').innerHTML = '<button type="button" class="ghost" data-close>Cancelar</button><button type="submit" class="primary">Entrar</button>';
@@ -543,6 +581,21 @@ $('codeActions').addEventListener('click', async e => {
 
 $('cf').addEventListener('submit', async e => {
   e.preventDefault();
+  if (loginMode && loginMode.type === 'pin' && $('pinIn')) {
+    const pin = $('pinIn').value.trim();
+    if (!/^\d{4}$/.test(pin)) { $('cErr').textContent = 'El PIN son 4 números.'; return; }
+    try {
+      const j = await api({ action: 'login', id: loginMode.id, pin });
+      if (!j.ok) {
+        $('cErr').textContent = j.error === 'sinpin' ? 'Esta etiqueta todavía no tiene PIN. Entra con el botón "Ya tengo mi código" desde arriba, o pídele tu código a la organizadora.'
+          : j.error === 'espera' ? 'Demasiados intentos. Espera unos 15 minutos y vuelve a probar.'
+          : 'PIN incorrecto, intenta otra vez.';
+        return;
+      }
+      saveAuth({ id: j.id, clave: j.clave }); closeAll(); render(); toast('¡Hola de nuevo! Ya puedes editar tu lista 🎄');
+    } catch (_) { $('cErr').textContent = 'No pudimos verificar, intenta otra vez.'; }
+    return;
+  }
   const inp = $('codeIn'); if (!inp) return;
   const v = inp.value.trim(); const k = v.lastIndexOf('-');
   if (k < 1) { $('cErr').textContent = 'El código tiene un guion en el medio, revísalo.'; return; }
@@ -558,6 +611,9 @@ let toggling = false;
 $('wall').addEventListener('click', async e => {
   if (e.target.closest('[data-edit]')) { openForm(); return; }
   if (e.target.closest('[data-show]')) { showCode(false); return; }
+  if (e.target.closest('[data-logout]')) { saveAuth(null); render(); toast('Saliste de tu etiqueta en este dispositivo'); return; }
+  const lg = e.target.closest('[data-login]');
+  if (lg) { askPin(lg.dataset.login, lg.dataset.name); return; }
   const c = e.target.closest('[data-day]');
   if (!c || c.disabled || toggling || !auth) return;
   const r = rows.find(x => x.id === me()); if (!r) return;
@@ -593,6 +649,13 @@ $('f').addEventListener('submit', async e => {
   };
   if (!data.nombre) { $('err').textContent = 'Pon tu nombre para que tu amigo secreto te encuentre.'; return; }
   if (!data.deseos.some(Boolean)) { $('err').textContent = 'Escribe al menos un deseo 🎁'; return; }
+  const pin = $('pin').value.trim();
+  const myRow = rows.find(x => x.id === me());
+  if (pinOn) {
+    if (pin && !/^\d{4}$/.test(pin)) { $('err').textContent = 'El PIN tienen que ser 4 números.'; return; }
+    if (!pin && !(myRow && myRow.tienePin)) { $('err').textContent = 'Crea tu PIN de 4 números para poder editar desde cualquier celular o compu 🔐'; $('pin').focus(); return; }
+    if (pin) data.pin = pin;
+  }
   saving = true; $('save').textContent = 'Guardando…';
   const isNew = !auth;
   try {
@@ -606,7 +669,8 @@ $('f').addEventListener('submit', async e => {
     dropDraft(); snapshot = formVals();
     closeAll();
     await load();
-    if (isNew) showCode(true); else toast('¡Lista actualizada! 🎄');
+    if (isNew) { if (pin) pinDone(pin); else showCode(true); }
+    else toast(pin ? '¡Lista y PIN guardados! 🔐' : '¡Lista actualizada! 🎄');
   } catch (_) {
     $('err').textContent = 'No se pudo guardar. Revisa tu conexión e intenta otra vez.';
   } finally { saving = false; $('save').textContent = 'Guardar mi lista'; }
